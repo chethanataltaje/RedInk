@@ -10,7 +10,7 @@
 
 ### Walkthrough Video
 
-[![Watch the demo video](https://img.youtube.com/vi/W8EVSJNDxDk/maxresdefault.jpg)](https://youtu.be/W8EVSJNDxDk)
+[![Watch the demo video](https://img.youtube.com/vi/W8EVSJNDxDk/hqdefault.jpg)](https://youtu.be/W8EVSJNDxDk)
 
 ### UI Showcase
 
