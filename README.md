@@ -10,6 +10,8 @@
 
 ### Walkthrough Video
 
+[![Watch the demo video](https://youtu.be/W8EVSJNDxDk)
+
 
 ### UI Showcase
 
