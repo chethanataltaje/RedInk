@@ -77,49 +77,6 @@ flowchart LR
 
 ---
 
-## End-to-End Activity Diagram
-
-```mermaid
-flowchart TD
-    Start(["Student Opens RedInk"]) --> Source{"Input Method"}
-    Source -->|"Built-In Sample 1-4"| AnalyzeReq["POST /api/analyze"]
-    Source -->|"Upload Photo / Camera"| PreResize["Client Guard & Resize (>1.5 MB JPEG / HEIC Check)"]
-    PreResize --> AnalyzeReq
-
-    AnalyzeReq --> SampleHit{"SHA-256 Matches\nBuilt-In Sample?"}
-    SampleHit -->|"Yes"| Reconcile["Reconcile Orientation & Refine Ink BBox"]
-    SampleHit -->|"No"| Clarity{"Local Pillow\nClarity Check"}
-    Clarity -->|"Too Dark / Blurry / Blank"| Retake["Show Photo Retake Banner"]
-    Clarity -->|"Sharp"| GeminiVision["Gemini Vision Structured Output\n(3.8-flash -> 3.5-flash-lite fallback)"]
-    GeminiVision --> Reconcile
-
-    Reconcile --> RouteCase{"Attempt Classification"}
-    RouteCase -->|"Not Maths / Question Only"| InfoNotice["Prompt Student to Upload Worked Steps"]
-    RouteCase -->|"All Steps Valid (has_error=false)"| AllRight["Green Final-Answer Oval + Praise + Challenge Twin Q"]
-    RouteCase -->|"Broken Step Found"| Workspace["Show Red Ink Oval + Interactive SVG Diagram + Hint 1"]
-
-    Workspace --> Interact{"Student Action"}
-    Interact -->|"Drag Diagram Slider"| LiveSVG["Recompute Consequence Visuals Live"]
-    Interact -->|"Escalate / Doubt Chat"| Nudges["Unlock Hint 2 & 3 / POST /api/ask-doubt"]
-    Interact -->|"Submit Fix Step"| VerifyFix["POST /api/verify-fix (SymPy + Gemini)"]
-
-    VerifyFix --> Verdict{"Step Equivalent?"}
-    Verdict -->|"Skipped Straight to Final Value"| NudgeStep["Prompt to Rewrite Broken Step First"]
-    Verdict -->|"Still Broken (2+ Fails on Hint 3)"| RevealOpt["Offer 1-Line Reveal (POST /api/reveal-step)"]
-    RevealOpt -->|"Step Revealed"| NotebookStrike["Red Strike-Through + Green Tag + Check Rule"]
-    Verdict -->|"Fixed"| Mastery["Red Strike-Through + Green Fixed Tag + Balanced SVG"]
-
-    NotebookStrike --> TwinFlow["15-Second Twin Question (POST /api/verify-twin)"]
-    Mastery --> TwinFlow
-    AllRight --> TwinFlow
-
-    TwinFlow --> TwinPass{"Passed or 2nd Attempt?"}
-    TwinPass -->|"Attempt 1 Wrong"| TwinHint["1-Sentence Hint Without Answer"]
-    TwinPass -->|"Passed / Revealed after Attempt 2"| Export(["Unlock Downloadable Study Card PNG"])
-```
-
----
-
 ## Interactive Visualizers & Syllabus Scope
 
 Rather than showing static text feedback, RedInk classifies each error into one of four interactive SVG engines in `static/visualizers.js`:
