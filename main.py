@@ -867,7 +867,7 @@ async def analyze_attempt(file: UploadFile = File(...)) -> AnalyzeResponse:
                 response_mime_type="application/json",
                 response_schema=AnalyzeResponse,
                 temperature=0.1,
-                thinking_config=types.ThinkingConfig(thinking_level="medium"),
+                thinking_config=types.ThinkingConfig(thinking_level="low"),
             ),
         )
     except Exception as exc:
