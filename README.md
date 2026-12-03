@@ -14,16 +14,20 @@
 
 ### UI Showcase
 
-
-| Error Pinpointing & Visual Consequence | Fixed Step & 15-Second Twin Check |
+| Error Pinpointing & Trig Sun/Shadow Diagram | Progressive Hint 3 & Step Verification |
 | :---: | :---: |
-| ![RedInk Error Localization & Interactive SVG Diagram](docs/screenshots/demo-error-pinpoint.png) | ![RedInk Fixed Step Strike-Through & Twin Question](docs/screenshots/demo-step-fixed.png) |
-| **First-Error-Wins + Interactive Diagram** | **Verified Replacement + Twin Check** |
+| ![RedInk Error Localization & Interactive Trig Diagram](docs/screenshots/trig-error-diagram.jpg) | ![RedInk Progressive Hint 3 & Fix Verification](docs/screenshots/hint-ladder-feedback.png) |
+| **First-Error-Wins Red Oval + Interactive Diagram** | **Fill-the-Blank Hint + Non-Spoiling Feedback** |
 
-| Sideways Photo Auto-Rotation | 100% Correct Attempt & Study Card |
+| Stuck-Student Unblock & Math Symbol Pills | 1-Step Unblock & 15-Second Twin Check |
 | :---: | :---: |
-| ![RedInk Auto-Upright Notebook Rotation](docs/screenshots/demo-auto-rotate.png) | ![RedInk All-Right Celebration & Study Card](docs/screenshots/demo-all-correct.png) |
-| **Auto-Upright Rotation + Balance Scale** | **Clean Attempt Recognition + Mastery Card** |
+| ![RedInk Unblock Prompt & Math Symbol Keyboard](docs/screenshots/stuck-unblock-prompt.png) | ![RedInk Single-Line Reveal & Twin Question](docs/screenshots/single-step-twin-check.jpg) |
+| **2-Try Unblock Option + Voice/Symbol Input** | **Single-Step Reveal + Twin Transfer Check** |
+
+| Arithmetic Progressions & Rule Comparison (`step_compare`) |
+| :---: |
+| ![RedInk AP Rule Comparison Visualizer](docs/screenshots/ap-step-compare.jpg) |
+| **Valid Premise vs. Broken Step + Interactive `n` Slider** |
 
 ---
 
