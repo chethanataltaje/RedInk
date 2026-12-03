@@ -37,11 +37,12 @@ SAFE_LOCALS: dict[str, Any] = {
     "abs": sp.Abs,
     "log": sp.log,
     "ln": sp.log,
+    "theta": sp.Symbol("theta", real=True),
 }
 
 # Common degree angles seen in Class 10 trigonometry (NCERT/CBSE).
 DEGREE_TRIG_PATTERN = re.compile(
-    r"\b(sin|cos|tan|cot|sec|csc)\s*\(?\s*(\d+(?:\.\d+)?)\s*(?:°|deg|degrees?)?\)?",
+    r"\b(sin|cos|tan|cot|sec|csc|cosec)\s*\(?\s*(\d+(?:\.\d+)?)\s*(?:°|deg|degrees?)?\)?",
     re.IGNORECASE,
 )
 
@@ -82,13 +83,19 @@ def normalize_math_text(raw: str) -> str:
         .replace("÷", "/")
         .replace("√", "sqrt")
         .replace("π", "pi")
+        .replace("θ", "theta")
         .replace("[", "(")
         .replace("]", ")")
     )
 
+    # Convert Indian Class 10 'cosec' notation to SymPy's 'csc'
+    text = re.sub(r"\bcosec\b", "csc", text, flags=re.IGNORECASE)
+
     # Convert degree-based trig like "tan 60°" or "sin(30)" into radian SymPy calls
     def _trig_deg_to_rad(match: re.Match[str]) -> str:
         fn = match.group(1).lower()
+        if fn == "cosec":
+            fn = "csc"
         angle = match.group(2)
         return f"{fn}(({angle})*pi/180)"
 
@@ -121,16 +128,27 @@ def _parse_single_expr(expr_str: str) -> Optional[sp.Expr]:
         return None
 
 
+KNOWN_MATH_WORDS = {
+    "sin", "cos", "tan", "cot", "sec", "csc", "cosec",
+    "sqrt", "log", "ln", "pi", "abs", "deg", "degree", "degrees", "step",
+}
+
+
 def parse_math_input(raw: str) -> Optional[ParsedMath]:
     """Parse a student step into either an equation (lhs - rhs) or an expression."""
     if not raw or not raw.strip():
         return None
-    # Reject obvious plain-English sentences with many words and no math operators
-    words = re.findall(r"[a-zA-Z]{3,}", raw)
-    non_func_words = [
-        w for w in words if w.lower() not in {"sin", "cos", "tan", "cot", "sec", "csc", "sqrt", "deg", "step"}
-    ]
-    if len(non_func_words) >= 3 and "=" not in raw and not any(op in raw for op in "+-*/^²³"):
+
+    # Reject prose lines like "Let shadow length = x" (even if '=' is present) so
+    # implicit_multiplication_application doesn't turn English words into s*h*a*d*o*w.
+    alpha_words = re.findall(r"[a-zA-Z]{2,}", raw)
+    for w in alpha_words:
+        wl = w.lower()
+        # Allow known trig/math function prefixes like "tanx" or "sinx"
+        if wl in KNOWN_MATH_WORDS:
+            continue
+        if any(wl.startswith(fn) and len(wl) == len(fn) + 1 for fn in ("sin", "cos", "tan", "cot", "sec", "csc", "cosec")):
+            continue
         return None
 
     # Split on single '=' (not ==, <=, >=)
@@ -206,9 +224,11 @@ def are_equivalent(raw_a: str, raw_b: str) -> Optional[bool]:
     if _is_zero_symbolic_or_numeric(expr_a - expr_b) or _is_zero_symbolic_or_numeric(expr_a + expr_b):
         return True
 
-    # Check non-zero constant ratio (e.g., 2x - 12 = 0 vs x - 6 = 0)
+    # Check non-zero constant ratio (e.g., 2x - 12 = 0 vs x - 6 = 0) or cleared-denominator ratio (tan 60 = h/x vs h = x*tan 60)
     try:
-        ratio = sp.simplify(expr_a / expr_b)
+        num_a, _ = sp.fraction(sp.together(expr_a))
+        num_b, _ = sp.fraction(sp.together(expr_b))
+        ratio = sp.simplify(num_a / num_b)
         if ratio.is_number and ratio != 0:
             return True
     except Exception:

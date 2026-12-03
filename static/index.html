@@ -4,8 +4,910 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RedInk — Visual Maths Error Debugger</title>
+
+  <!-- Swiss Editorial Typography: Inter + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            desk: "#F5F1E8",
+            paper: "#FFFFFF",
+            charcoal: "#141414",
+            muted: "#737373",
+            taupe: "#B38B6D",
+            redink: "#C8232C",
+            emeraldink: "#0F8A5F",
+            hairline: "#D8D2C5",
+          },
+          fontFamily: {
+            sans: ["Inter", "system-ui", "sans-serif"],
+            mono: ["JetBrains Mono", "monospace"],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Swiss precision & fountain-pen RedInk overlay effects */
+    body {
+      background-color: #F5F1E8;
+      color: #141414;
+      font-family: "Inter", system-ui, sans-serif;
+    }
+
+    @keyframes redInkPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 2px rgba(200, 35, 44, 0.22), 0 0 18px rgba(200, 35, 44, 0.32);
+        transform: rotate(-0.6deg) scale(1);
+      }
+      50% {
+        box-shadow: 0 0 0 5px rgba(200, 35, 44, 0.14), 0 0 26px rgba(200, 35, 44, 0.48);
+        transform: rotate(-0.6deg) scale(1.012);
+      }
+    }
+
+    @keyframes emeraldInkSettle {
+      0% {
+        box-shadow: 0 0 0 6px rgba(15, 138, 95, 0.28);
+        transform: rotate(-0.3deg) scale(1.02);
+      }
+      100% {
+        box-shadow: 0 0 0 2px rgba(15, 138, 95, 0.22), 0 0 16px rgba(15, 138, 95, 0.25);
+        transform: rotate(0deg) scale(1);
+      }
+    }
+
+    .ink-oval-broken {
+      border: 2.5px solid #C8232C;
+      border-radius: 14px;
+      background: transparent;
+      animation: redInkPulse 2.1s ease-in-out infinite;
+    }
+
+    .ink-oval-fixed {
+      border: 2.5px solid #0F8A5F;
+      border-radius: 14px;
+      background: transparent;
+      animation: emeraldInkSettle 0.45s ease-out forwards;
+    }
+
+    /* Replaced broken ink on paper: keeps dashed red mark + crisp strike-through instead of marking wrong ink green */
+    .ink-oval-replaced {
+      border: 2px dashed rgba(200, 35, 44, 0.75);
+      border-radius: 14px;
+      background: rgba(200, 35, 44, 0.04);
+    }
+    .ink-oval-replaced::after {
+      content: "";
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      top: 50%;
+      height: 2px;
+      background: rgba(200, 35, 44, 0.75);
+      transform: rotate(-1.2deg);
+    }
+
+    @keyframes shimmerSlide {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+
+    .swiss-skeleton {
+      background: linear-gradient(90deg, #ECE6DA 25%, #F7F4EC 50%, #ECE6DA 75%);
+      background-size: 200% 100%;
+      animation: shimmerSlide 1.4s ease-in-out infinite;
+    }
+
+    @keyframes stepReveal {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-step-in {
+      animation: stepReveal 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes hintUnlockGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(200, 35, 44, 0); }
+      50% { box-shadow: 0 0 0 4px rgba(200, 35, 44, 0.25); }
+    }
+
+    .hint-unlock-pulse {
+      animation: hintUnlockGlow 0.9s ease-in-out 3;
+    }
+
+    @keyframes amberHintFlash {
+      0% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0); }
+      30% { box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.42); background-color: rgba(254, 243, 199, 0.55); }
+      100% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0); }
+    }
+
+    .hint-amber-flash {
+      animation: amberHintFlash 1.2s ease-out 1;
+    }
+
+    /* Custom Swiss range slider */
+    input[type="range"].swiss-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      background: #D8D2C5;
+      outline: none;
+    }
+    input[type="range"].swiss-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      background: #141414;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(20, 20, 20, 0.3);
+      cursor: pointer;
+    }
+    input[type="range"].swiss-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 0;
+      background: #141414;
+      border: 2px solid #FFFFFF;
+      cursor: pointer;
+    }
+  </style>
 </head>
-<body>
-  <!-- Split-screen Teacher's Desk UI implemented in Stage 4 -->
+<body class="min-h-[100dvh] flex flex-col antialiased selection:bg-redink/15 selection:text-charcoal">
+
+  <!-- Sticky Swiss Top Bar -->
+  <header class="sticky top-0 z-[100] bg-paper/95 backdrop-blur border-b border-charcoal/15">
+    <div class="max-w-[1280px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Clickable Brand Identity (returns to samples/home) -->
+      <button id="btn-home" type="button" class="flex items-center gap-3 text-left group">
+        <div class="w-9 h-9 bg-charcoal text-paper flex items-center justify-center border border-charcoal relative group-hover:bg-redink group-hover:border-redink transition-colors duration-200">
+          <!-- Fountain Pen RedInk SVG Icon -->
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter">
+            <path d="M12 19l7-7 3 3-7 7-3-3z" />
+            <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
+            <path d="M2 2l7.586 7.586" />
+            <circle cx="11" cy="11" r="2" fill="#C8232C" stroke="#C8232C" />
+          </svg>
+          <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-redink"></span>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight text-charcoal leading-none">
+            <span class="text-redink">Red</span>Ink
+          </h1>
+          <p class="text-xs font-medium tracking-wide text-muted mt-0.5">
+            Spot &amp; fix where your maths went wrong
+          </p>
+        </div>
+      </button>
+
+      <!-- Navbar Actions: Back to Samples + Camera + Upload Photo -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          id="btn-back-samples"
+          type="button"
+          class="hidden px-3 py-2 text-xs sm:text-sm font-medium border border-charcoal/25 bg-paper text-charcoal hover:bg-desk transition-colors duration-200 flex items-center gap-1.5"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="19" y1="12" x2="5" y2="12" />
+            <polyline points="12 19 5 12 12 5" />
+          </svg>
+          Back to Samples
+        </button>
+
+        <button
+          id="btn-camera"
+          type="button"
+          class="px-3 py-2 text-xs sm:text-sm font-medium border border-charcoal/25 bg-paper text-charcoal hover:bg-desk transition-colors duration-200 flex items-center gap-1.5"
+        >
+          <svg class="w-4 h-4 text-redink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg>
+          Camera
+        </button>
+
+        <label
+          for="file-upload"
+          class="cursor-pointer px-4 py-2 text-xs sm:text-sm font-semibold bg-charcoal text-paper hover:bg-redink transition-all duration-200 active:translate-y-[1px] flex items-center gap-2"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          Upload Photo
+        </label>
+        <input id="file-upload" type="file" accept="image/*" class="hidden" />
+        <input id="camera-upload" type="file" accept="image/*" capture="environment" class="hidden" />
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- Global Status / Error Banner -->
+    <div
+      id="global-alert"
+      class="hidden mb-6 border border-redink bg-paper p-4 flex items-start justify-between gap-4 shadow-[0_2px_12px_rgba(0,0,0,0.06)]"
+      role="alert"
+    >
+      <div class="flex items-start gap-3">
+        <svg class="w-5 h-5 text-redink shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+        <div>
+          <p class="text-xs font-mono uppercase tracking-wider text-redink font-semibold">System Notice</p>
+          <p id="global-alert-text" class="text-sm text-charcoal mt-0.5"></p>
+        </div>
+      </div>
+      <button id="btn-dismiss-alert" type="button" class="text-xs font-mono uppercase text-muted hover:text-charcoal">
+        Close
+      </button>
+    </div>
+
+    <!-- Empty State (Shown before any sample or photo is analyzed) -->
+    <section id="empty-state" class="space-y-6">
+      <div class="border border-charcoal/20 bg-paper p-6 sm:p-10 shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+          <div class="md:col-span-7 space-y-4">
+            <p class="text-xs font-semibold tracking-wide text-redink uppercase">
+              Step-by-Step Error Checker
+            </p>
+            <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-charcoal leading-[1.15]">
+              Spot the exact line where your maths went wrong.
+            </h2>
+            <p class="text-base text-muted leading-relaxed max-w-[60ch]">
+              Upload your notebook attempt. RedInk circles the broken step in red ink, shows why it fails visually, and nudges you until you solve it yourself.
+            </p>
+
+            <div class="pt-2 flex flex-wrap gap-3">
+              <button
+                id="btn-sample-trig"
+                type="button"
+                class="px-4 py-2.5 text-sm font-semibold border border-charcoal/30 bg-paper text-charcoal hover:bg-desk transition-colors duration-200 flex items-center gap-2"
+              >
+                <svg class="w-4 h-4 text-redink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="3 20 21 20 3 4 3 20" />
+                </svg>
+                Sample 1: Trigonometry
+              </button>
+              <button
+                id="btn-sample-quad"
+                type="button"
+                class="px-4 py-2.5 text-sm font-semibold border border-charcoal/30 bg-paper text-charcoal hover:bg-desk transition-colors duration-200 flex items-center gap-2"
+              >
+                <svg class="w-4 h-4 text-redink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="18" height="18" />
+                  <line x1="15" y1="3" x2="15" y2="21" />
+                  <line x1="3" y1="15" x2="21" y2="15" />
+                </svg>
+                Sample 2: Quadratics
+              </button>
+              <button
+                id="btn-sample-ap"
+                type="button"
+                class="px-4 py-2.5 text-sm font-semibold border border-charcoal/30 bg-paper text-charcoal hover:bg-desk transition-colors duration-200 flex items-center gap-2"
+              >
+                <svg class="w-4 h-4 text-redink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="4" y1="18" x2="20" y2="6" />
+                  <circle cx="6" cy="16" r="1.5" fill="currentColor" />
+                  <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+                  <circle cx="18" cy="8" r="1.5" fill="currentColor" />
+                </svg>
+                Sample 3: Progressions
+              </button>
+              <button
+                id="btn-sample-correct"
+                type="button"
+                class="px-4 py-2.5 text-sm font-semibold border border-emeraldink/40 bg-emeraldink/5 text-charcoal hover:bg-emeraldink/10 transition-colors duration-200 flex items-center gap-2"
+              >
+                <svg class="w-4 h-4 text-emeraldink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                Sample 4: All Correct
+              </button>
+            </div>
+          </div>
+
+          <!-- Swiss Dropzone Card -->
+          <div class="md:col-span-5">
+            <div
+              id="empty-dropzone"
+              class="border border-dashed border-charcoal/40 bg-desk p-8 text-center cursor-pointer hover:border-redink transition-colors duration-200"
+            >
+              <div class="w-12 h-12 mx-auto mb-4 border border-charcoal/25 bg-paper flex items-center justify-center">
+                <svg class="w-6 h-6 text-redink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="3" y="3" width="18" height="18" />
+                  <circle cx="8.5" cy="8.5" r="1.5" />
+                  <polyline points="21 15 16 10 5 21" />
+                </svg>
+              </div>
+              <p class="text-sm font-semibold text-charcoal">Drop a notebook photo here</p>
+              <p class="text-xs text-muted mt-1">PNG, JPG, or WebP up to 25 MB</p>
+              <span class="inline-block mt-4 text-xs font-medium px-3 py-1.5 border border-charcoal/25 bg-paper text-charcoal">
+                Browse files
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Minimal 3-Step Horizontal Workflow Strip -->
+      <div class="border border-charcoal/15 bg-paper/80 px-5 py-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+        <div class="md:col-span-4 flex items-start gap-3">
+          <span class="w-6 h-6 shrink-0 bg-redink text-paper font-mono text-xs font-bold flex items-center justify-center">1</span>
+          <div>
+            <p class="text-sm font-semibold text-charcoal">Circle the broken line</p>
+            <p class="text-xs text-muted mt-0.5">Pinpoints the exact handwritten step in red ink instead of printing the answer.</p>
+          </div>
+        </div>
+        <div class="md:col-span-4 flex items-start gap-3 md:border-l md:border-charcoal/15 md:pl-5">
+          <span class="w-6 h-6 shrink-0 bg-charcoal text-paper font-mono text-xs font-bold flex items-center justify-center">2</span>
+          <div>
+            <p class="text-sm font-semibold text-charcoal">Test why it fails visually</p>
+            <p class="text-xs text-muted mt-0.5">Drag a simple slider to see why your numbers don't add up.</p>
+          </div>
+        </div>
+        <div class="md:col-span-4 flex items-start gap-3 md:border-l md:border-charcoal/15 md:pl-5">
+          <span class="w-6 h-6 shrink-0 bg-emeraldink text-paper font-mono text-xs font-bold flex items-center justify-center">3</span>
+          <div>
+            <p class="text-sm font-semibold text-charcoal">Fix it with teacher nudges</p>
+            <p class="text-xs text-muted mt-0.5">Get a quick hint when stuck, then check your fixed step right away.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Loading Shimmer Skeleton -->
+    <section id="loading-state" class="hidden space-y-4">
+      <div class="border border-charcoal/15 bg-paper px-4 py-2.5 flex items-center justify-between">
+        <span class="text-xs font-medium text-charcoal">Reading handwriting and locating the broken step...</span>
+        <span class="font-mono text-[11px] text-redink">Analyzing</span>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 border border-charcoal/15 bg-paper p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="h-4 w-44 swiss-skeleton"></div>
+            <div class="h-4 w-24 swiss-skeleton"></div>
+          </div>
+          <div class="h-[380px] w-full swiss-skeleton"></div>
+          <div class="h-10 w-full swiss-skeleton"></div>
+        </div>
+        <div class="lg:col-span-6 space-y-6">
+          <div class="border border-charcoal/15 bg-paper p-5 space-y-4">
+            <div class="h-4 w-48 swiss-skeleton"></div>
+            <div class="h-[220px] w-full swiss-skeleton"></div>
+            <div class="h-6 w-full swiss-skeleton"></div>
+          </div>
+          <div class="border border-charcoal/15 bg-paper p-5 space-y-4">
+            <div class="h-4 w-40 swiss-skeleton"></div>
+            <div class="h-16 w-full swiss-skeleton"></div>
+            <div class="h-10 w-full swiss-skeleton"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Active Split-Screen Teacher's Desk (12-column Swiss Grid) -->
+    <section id="workspace" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT PANEL (6 cols): Annotated Notebook Canvas + Collapsible Step Trace -->
+      <div class="lg:col-span-6 space-y-4">
+        <div class="border border-charcoal/20 bg-paper shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
+          <!-- Card Header -->
+          <div class="px-4 py-3 border-b border-charcoal/15 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 bg-redink" id="notebook-status-dot"></span>
+              <span class="font-mono text-xs uppercase tracking-wider font-medium text-charcoal">
+                Student Notebook
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                id="btn-rotate-image"
+                type="button"
+                title="Rotate photo 90° clockwise"
+                class="font-mono text-[11px] px-2 py-0.5 border border-charcoal/20 bg-desk text-charcoal hover:bg-charcoal hover:text-paper transition-colors flex items-center gap-1"
+              >
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <polyline points="23 4 23 10 17 10" />
+                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+                </svg>
+                Rotate
+              </button>
+              <span id="notebook-badge" class="font-mono text-[11px] uppercase tracking-wider px-2 py-0.5 border border-redink/40 text-redink bg-redink/5">
+                Error Pinpointed
+              </span>
+            </div>
+          </div>
+
+          <!-- Responsive Tight-Fit Image + Normalized Bounding Box Overlay -->
+          <div class="p-4 sm:p-5 bg-stone-900/10 flex justify-center">
+            <div id="image-stage" class="relative inline-block max-w-full border border-charcoal/25 bg-paper shadow-sm select-none">
+              <img
+                id="notebook-img"
+                src=""
+                alt="Student handwritten maths attempt"
+                class="block max-w-full h-auto max-h-[540px]"
+              />
+              <!-- Pulsing Red Ink Oval Overlay + Red Pen Pointer / Green Check Badge -->
+              <div
+                id="error-oval"
+                class="hidden absolute pointer-events-none ink-oval-broken z-[200] transition-all duration-300"
+              >
+                <div
+                  id="oval-pointer"
+                  class="absolute left-[calc(100%+6px)] top-1/2 -translate-y-1/2 flex items-center"
+                ></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Collapsible Transcribed Question & AI Step Trace Drawer (collapsed by default) -->
+        <div class="border border-charcoal/20 bg-paper shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
+          <button
+            id="btn-toggle-trace"
+            type="button"
+            aria-expanded="false"
+            class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-desk/60 transition-colors duration-200"
+          >
+            <span class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="8" y1="6" x2="21" y2="6" />
+                <line x1="8" y1="12" x2="21" y2="12" />
+                <line x1="8" y1="18" x2="21" y2="18" />
+                <line x1="3" y1="6" x2="3.01" y2="6" />
+                <line x1="3" y1="12" x2="3.01" y2="12" />
+                <line x1="3" y1="18" x2="3.01" y2="18" />
+              </svg>
+              <span class="text-xs font-semibold text-charcoal">
+                See how I read your notebook (Step-by-Step)
+              </span>
+            </span>
+            <svg id="trace-chevron" class="w-4 h-4 text-muted transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+          <div id="trace-drawer-body" class="hidden border-t border-charcoal/15">
+            <div class="px-4 py-3 bg-desk/40 border-b border-charcoal/10">
+              <p class="text-[11px] font-semibold text-muted uppercase tracking-wide">Transcribed Question</p>
+              <p id="problem-statement" class="text-sm font-medium text-charcoal mt-1 leading-snug"></p>
+            </div>
+            <div id="step-trace-drawer" class="divide-y divide-charcoal/10"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL (6 cols): Unclear Photo Banner OR ① Diagram + ② Fix Step + Mastery -->
+      <div class="lg:col-span-6 flex flex-col gap-5">
+
+        <!-- Unclear / Blurry / Non-Math Photo Notice Card -->
+        <div id="unclear-photo-card" class="hidden border-2 border-redink bg-paper p-5 shadow-[0_2px_12px_rgba(0,0,0,0.06)] space-y-4">
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 shrink-0 bg-redink/10 border border-redink/30 flex items-center justify-center text-redink">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <line x1="2" y1="2" x2="22" y2="22" />
+              </svg>
+            </div>
+            <div>
+              <p id="unclear-photo-kicker" class="text-xs font-semibold uppercase tracking-wide text-redink">Photo Needs a Retake</p>
+              <h3 id="unclear-photo-heading" class="text-base font-bold text-charcoal mt-0.5">I couldn't read this attempt clearly</h3>
+              <p id="unclear-photo-reason" class="text-sm text-muted mt-1.5 leading-relaxed"></p>
+            </div>
+          </div>
+          <div class="border-t border-charcoal/15 pt-3 flex flex-wrap gap-2">
+            <button
+              id="btn-retake-camera"
+              type="button"
+              class="px-4 py-2 text-xs sm:text-sm font-semibold bg-charcoal text-paper hover:bg-redink transition-colors"
+            >
+              Take Clearer Photo
+            </button>
+            <button
+              id="btn-retake-upload"
+              type="button"
+              class="px-4 py-2 text-xs sm:text-sm font-semibold border border-charcoal/30 bg-paper text-charcoal hover:bg-desk transition-colors"
+            >
+              Upload Another Image
+            </button>
+          </div>
+        </div>
+
+        <!-- ① Interactive Diagram Card (Expanded by default) -->
+        <div id="visual-card" class="border border-charcoal/20 bg-paper shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
+          <button
+            id="btn-toggle-visual-header"
+            type="button"
+            aria-expanded="true"
+            class="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-desk/50 transition-colors duration-200"
+          >
+            <div class="flex items-center gap-2.5">
+              <span class="w-5 h-5 rounded-full bg-charcoal text-paper font-mono text-[11px] font-bold flex items-center justify-center shrink-0">1</span>
+              <div>
+                <p id="visualizer-step-heading" class="text-[11px] font-semibold text-redink">Look at why this step breaks</p>
+                <h3 id="visualizer-title" class="text-sm font-bold text-charcoal mt-0.5">See the mistake visually</h3>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="visualizer-engine-badge" class="text-[11px] font-medium px-2 py-0.5 border border-charcoal/20 bg-desk text-charcoal">
+                Interactive Diagram
+              </span>
+              <svg id="visual-chevron" class="w-4 h-4 text-muted rotate-180 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </div>
+          </button>
+
+          <div id="visual-drawer-body" class="border-t border-charcoal/15 p-4">
+            <p id="diagram-lead" class="text-xs text-muted mb-3 leading-relaxed"></p>
+            <div id="svg-container" class="w-full border border-charcoal/10 bg-desk/40 p-3"></div>
+
+            <!-- Live Slider Control -->
+            <div id="slider-panel" class="mt-4 pt-3 border-t border-charcoal/10">
+              <div class="flex items-center justify-between mb-2">
+                <label for="viz-slider" id="viz-slider-label" class="text-xs font-semibold text-charcoal">
+                  Try changing the number
+                </label>
+                <span id="viz-slider-value" class="font-mono text-xs font-semibold px-2 py-0.5 bg-desk border border-charcoal/15 text-charcoal">
+                  0
+                </span>
+              </div>
+              <input id="viz-slider" type="range" min="1" max="10" step="1" value="5" class="w-full swiss-slider" />
+              <p id="viz-caption" class="text-xs text-muted mt-2 leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Teacher Guidance + Fix Input -->
+        <div id="teacher-guidance-card" class="border border-charcoal/20 bg-paper shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
+          <div class="px-4 py-3 border-b border-charcoal/15 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+              <div id="teacher-avatar" class="w-14 h-14 shrink-0 border border-charcoal/20 bg-desk flex items-center justify-center overflow-hidden"></div>
+              <span id="nudge-tier-badge" class="text-xs font-semibold px-2.5 py-0.5 bg-redink text-paper">
+                Teacher's Note · Hint 1 of 3
+              </span>
+            </div>
+
+            <!-- Web Speech AI Output Controls -->
+            <div class="flex items-center gap-2">
+              <button
+                id="btn-speak-nudge"
+                type="button"
+                class="px-2.5 py-1 text-xs font-medium border border-charcoal/25 bg-paper text-charcoal hover:bg-desk transition-colors duration-200 flex items-center gap-1.5"
+                title="Read current nudge aloud"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                </svg>
+                Listen
+              </button>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs text-muted select-none">
+                <input id="toggle-auto-voice" type="checkbox" class="accent-redink w-3.5 h-3.5" />
+                <span>Auto-Voice</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="p-4 space-y-4">
+            <!-- 3-Tier Adaptive Ladder Tabs (Future hints locked until escalated or wrong try) -->
+            <div class="grid grid-cols-3 gap-1.5 text-[11px] font-medium">
+              <button id="tier-pill-1" type="button" class="px-2 py-1.5 border border-redink bg-redink/10 text-redink font-semibold text-center transition-colors">
+                1. Quick Clue
+              </button>
+              <button id="tier-pill-2" type="button" disabled class="px-2 py-1.5 border border-charcoal/15 bg-desk/50 text-muted text-center opacity-50 cursor-not-allowed transition-colors">
+                2. Break It Down
+              </button>
+              <button id="tier-pill-3" type="button" disabled class="px-2 py-1.5 border border-charcoal/15 bg-desk/50 text-muted text-center opacity-50 cursor-not-allowed transition-colors">
+                3. Fill the Blank
+              </button>
+            </div>
+
+            <!-- Teacher Red-Ink Note Box -->
+            <div id="nudge-box" class="border-l-4 border-redink bg-desk/60 p-4 transition-all duration-300">
+              <p id="nudge-text" class="text-base font-medium text-stone-900 leading-relaxed"></p>
+            </div>
+
+            <!-- Escalation + Visual Toggle + Doubt Row -->
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                id="btn-escalate"
+                type="button"
+                class="px-3 py-2 text-xs font-medium border border-charcoal/30 bg-paper text-charcoal hover:bg-desk transition-colors duration-200 flex items-center gap-1.5"
+              >
+                <svg class="w-3.5 h-3.5 text-taupe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                  <line x1="12" y1="17" x2="12.01" y2="17" />
+                </svg>
+                <span id="btn-escalate-label">I'm still confused — break it down</span>
+              </button>
+
+              <button
+                id="btn-toggle-visual"
+                type="button"
+                class="px-3 py-2 text-xs font-medium border border-redink/40 bg-redink/5 text-redink hover:bg-redink/10 transition-colors duration-200 flex items-center gap-1.5"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <span id="btn-toggle-visual-label">Hide visual diagram</span>
+              </button>
+
+              <button
+                id="btn-toggle-doubt"
+                type="button"
+                aria-expanded="false"
+                class="px-3 py-2 text-xs font-medium border border-charcoal/25 bg-paper text-charcoal hover:bg-desk transition-colors duration-200 flex items-center gap-1.5"
+              >
+                <svg class="w-3.5 h-3.5 text-charcoal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+                <span id="btn-toggle-doubt-label">Ask a doubt</span>
+              </button>
+            </div>
+
+            <!-- Collapsible Student Doubt Chat Drawer (Hidden by default) -->
+            <div id="doubt-drawer" class="hidden border border-charcoal/20 bg-desk/50 p-3.5 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-charcoal">Ask the teacher about this step</span>
+                <span class="text-[11px] text-muted">Explains the rule without spoiling the answer</span>
+              </div>
+              <div id="doubt-thread" class="space-y-2 max-h-44 overflow-y-auto text-xs"></div>
+              <form id="doubt-form" class="flex gap-2">
+                <input
+                  id="doubt-input"
+                  type="text"
+                  placeholder="Ask anything about why this step went wrong..."
+                  autocomplete="off"
+                  class="flex-1 min-w-0 px-3 py-2 text-xs border border-charcoal/25 bg-paper text-charcoal focus:outline-none focus:ring-2 focus:ring-charcoal"
+                />
+                <button
+                  id="btn-send-doubt"
+                  type="submit"
+                  class="px-3.5 py-2 text-xs font-semibold bg-charcoal text-paper hover:bg-redink transition-colors"
+                >
+                  Ask
+                </button>
+              </form>
+            </div>
+
+            <!-- ② Fix This Line Callout + Wrong-Fix Feedback Above Input -->
+            <form id="fix-form" class="pt-3 border-t border-charcoal/10 space-y-3">
+              <div class="flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full bg-charcoal text-paper font-mono text-[11px] font-bold flex items-center justify-center shrink-0">2</span>
+                <span id="fix-step-heading" class="text-xs font-bold text-charcoal">Fix this step below</span>
+              </div>
+
+              <div class="border-l-2 border-redink bg-redink/5 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold text-redink uppercase tracking-wide">Fix This Line:</span>
+                <code id="broken-line-preview" class="font-mono text-xs sm:text-sm font-semibold text-charcoal"></code>
+              </div>
+
+              <!-- Direct Verification Feedback Box (highlighted right above input!) -->
+              <div id="verify-feedback" class="hidden border p-3.5 text-sm space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="verify-status-label" class="font-mono text-[11px] uppercase tracking-wider font-semibold"></span>
+                  <span id="verify-method-badge" class="font-mono text-[10px] uppercase tracking-wider px-1.5 py-0.5 border"></span>
+                </div>
+                <p id="verify-feedback-text" class="text-charcoal font-medium leading-relaxed"></p>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label for="fix-input" class="text-xs font-semibold text-charcoal">
+                  Write your corrected step
+                </label>
+                <!-- Quick-Tap Math Symbol Pills -->
+                <div id="math-symbol-bar" class="flex flex-wrap items-center gap-1">
+                  <button type="button" data-symbol="√" class="math-sym-btn px-2 py-0.5 text-xs font-mono border border-charcoal/25 bg-desk hover:bg-charcoal hover:text-paper transition-colors" title="Insert square root">√</button>
+                  <button type="button" data-symbol="²" class="math-sym-btn px-2 py-0.5 text-xs font-mono border border-charcoal/25 bg-desk hover:bg-charcoal hover:text-paper transition-colors" title="Insert squared">²</button>
+                  <button type="button" data-symbol="°" class="math-sym-btn px-2 py-0.5 text-xs font-mono border border-charcoal/25 bg-desk hover:bg-charcoal hover:text-paper transition-colors" title="Insert degrees">°</button>
+                  <button type="button" data-symbol="θ" class="math-sym-btn px-2 py-0.5 text-xs font-mono border border-charcoal/25 bg-desk hover:bg-charcoal hover:text-paper transition-colors" title="Insert theta">θ</button>
+                  <button type="button" data-symbol="÷" class="math-sym-btn px-2 py-0.5 text-xs font-mono border border-charcoal/25 bg-desk hover:bg-charcoal hover:text-paper transition-colors" title="Insert division">÷</button>
+                  <button type="button" data-symbol="=" class="math-sym-btn px-2 py-0.5 text-xs font-mono border border-charcoal/25 bg-desk hover:bg-charcoal hover:text-paper transition-colors" title="Insert equals">=</button>
+                </div>
+              </div>
+              <div class="flex gap-2">
+                <input
+                  id="fix-input"
+                  type="text"
+                  placeholder="Type your fixed equation here (e.g. 2y + 4 = 10)..."
+                  autocomplete="off"
+                  class="flex-1 min-w-0 px-3 py-2.5 text-sm font-mono border border-charcoal/30 bg-paper text-charcoal focus:outline-none focus:ring-2 focus:ring-redink focus:ring-offset-2"
+                />
+                <button
+                  id="btn-mic-fix"
+                  type="button"
+                  title="Dictate your fix by voice"
+                  class="px-3 py-2.5 border border-charcoal/30 bg-paper text-charcoal hover:bg-desk transition-colors duration-200 flex items-center gap-1.5 shrink-0"
+                >
+                  <svg class="w-4 h-4 text-redink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                    <line x1="12" y1="19" x2="12" y2="23" />
+                    <line x1="8" y1="23" x2="16" y2="23" />
+                  </svg>
+                  <span class="hidden sm:inline text-xs font-medium">Speak Fix</span>
+                </button>
+              </div>
+
+              <div class="flex items-center justify-between gap-3 pt-1">
+                <p id="mic-status" class="text-[11px] font-mono text-muted"></p>
+                <button
+                  id="btn-check-fix"
+                  type="submit"
+                  class="px-5 py-2.5 text-sm font-semibold bg-charcoal text-paper hover:bg-redink transition-all duration-200 active:translate-y-[1px] ml-auto"
+                >
+                  Check My Step
+                </button>
+              </div>
+            </form>
+
+            <!-- Unblock Safety Net (Appears only at Hint 3 after 2+ failed tries) -->
+            <div id="unblock-panel" class="hidden border border-taupe bg-desk/70 p-3.5 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p class="text-xs font-semibold text-charcoal">Still stuck on this step?</p>
+                  <p class="text-[11px] text-muted">See just this one corrected line, then prove you got it on a quick twin check.</p>
+                </div>
+                <button
+                  id="btn-reveal-step"
+                  type="button"
+                  class="px-3 py-1.5 text-xs font-semibold border border-charcoal bg-paper text-charcoal hover:bg-charcoal hover:text-paper transition-colors"
+                >
+                  Show just this one step
+                </button>
+              </div>
+              <div id="revealed-step-box" class="hidden border-t border-charcoal/15 pt-2.5 space-y-1">
+                <p class="text-[11px] font-semibold text-taupe uppercase tracking-wide">Teacher's Fix for This Line Only</p>
+                <code id="revealed-step-code" class="block font-mono text-sm font-semibold text-charcoal bg-paper px-2.5 py-1.5 border border-charcoal/15"></code>
+                <p id="revealed-step-explain" class="text-xs text-charcoal leading-relaxed"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Mastery Unlock Card (Replaces hint box on clean fix; shown below reveal-step on unblock) -->
+        <div
+          id="mastery-card"
+          class="hidden border-2 border-emeraldink bg-paper p-5 shadow-[0_2px_12px_rgba(0,0,0,0.06)] space-y-4 animate-step-in"
+        >
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div id="mastery-teacher-avatar" class="w-14 h-14 shrink-0 border border-emeraldink/40 bg-emeraldink/10 flex items-center justify-center overflow-hidden"></div>
+              <div>
+                <p id="mastery-kicker" class="font-mono text-[11px] uppercase tracking-wider text-emeraldink font-semibold">
+                  Step Fixed ✓ · Concept Mastered
+                </p>
+                <h3 id="misconception-pill" class="text-lg font-bold text-charcoal mt-0.5"></h3>
+              </div>
+            </div>
+            <span id="mastery-status-pill" class="font-mono text-xs px-2.5 py-1 border border-emeraldink bg-emeraldink text-paper font-semibold">
+              SOLVED
+            </span>
+          </div>
+
+          <div id="next-step-hint-box" class="border-l-4 border-emeraldink bg-emeraldink/5 px-3.5 py-2.5 space-y-0.5">
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-emeraldink">Your Next Step Hint</p>
+            <p id="next-step-hint-text" class="text-sm text-charcoal leading-relaxed"></p>
+          </div>
+
+          <!-- 15-Second Twin Question Mini-Check -->
+          <div class="border border-charcoal/15 bg-desk/60 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-[11px] uppercase tracking-wider font-semibold text-charcoal">
+                15-Second Twin Question
+              </span>
+              <span class="font-mono text-[11px] text-muted">Quick Check</span>
+            </div>
+            <p id="twin-question-text" class="text-sm font-medium text-charcoal"></p>
+            <div class="flex flex-wrap items-center gap-1">
+              <button type="button" data-target="twin-input" data-symbol="√" class="math-sym-btn px-2 py-0.5 text-xs font-mono border border-charcoal/25 bg-paper hover:bg-emeraldink hover:text-paper transition-colors" title="Insert square root">√</button>
+              <button type="button" data-target="twin-input" data-symbol="²" class="math-sym-btn px-2 py-0.5 text-xs font-mono border border-charcoal/25 bg-paper hover:bg-emeraldink hover:text-paper transition-colors" title="Insert squared">²</button>
+              <button type="button" data-target="twin-input" data-symbol="°" class="math-sym-btn px-2 py-0.5 text-xs font-mono border border-charcoal/25 bg-paper hover:bg-emeraldink hover:text-paper transition-colors" title="Insert degrees">°</button>
+              <button type="button" data-target="twin-input" data-symbol="θ" class="math-sym-btn px-2 py-0.5 text-xs font-mono border border-charcoal/25 bg-paper hover:bg-emeraldink hover:text-paper transition-colors" title="Insert theta">θ</button>
+              <button type="button" data-target="twin-input" data-symbol="÷" class="math-sym-btn px-2 py-0.5 text-xs font-mono border border-charcoal/25 bg-paper hover:bg-emeraldink hover:text-paper transition-colors" title="Insert division">÷</button>
+              <button type="button" data-target="twin-input" data-symbol="=" class="math-sym-btn px-2 py-0.5 text-xs font-mono border border-charcoal/25 bg-paper hover:bg-emeraldink hover:text-paper transition-colors" title="Insert equals">=</button>
+            </div>
+            <div class="flex gap-2">
+              <input
+                id="twin-input"
+                type="text"
+                placeholder="Type your answer..."
+                class="flex-1 min-w-0 px-3 py-2 text-sm font-mono border border-charcoal/25 bg-paper text-charcoal focus:outline-none focus:ring-2 focus:ring-emeraldink"
+              />
+              <button
+                id="btn-check-twin"
+                type="button"
+                class="px-4 py-2 text-xs font-semibold bg-emeraldink text-paper hover:opacity-90 transition-opacity"
+              >
+                Verify
+              </button>
+            </div>
+            <p id="twin-feedback" class="hidden text-xs font-mono"></p>
+          </div>
+
+          <!-- Export Study Card PNG + Try Another Problem -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button
+              id="btn-download-card"
+              type="button"
+              class="px-4 py-2 text-xs sm:text-sm font-semibold border border-charcoal bg-paper text-charcoal hover:bg-charcoal hover:text-paper transition-colors duration-200 flex items-center gap-2"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              Download Study Card
+            </button>
+            <button
+              id="btn-try-another"
+              type="button"
+              class="px-4 py-2 text-xs sm:text-sm font-semibold bg-charcoal text-paper hover:bg-redink transition-colors duration-200"
+            >
+              Try Another Problem →
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- Live Camera Capture Modal (z-index: 300) -->
+  <div id="camera-modal" class="hidden fixed inset-0 z-[300] bg-charcoal/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-paper border border-charcoal shadow-xl">
+      <div class="px-4 py-3 border-b border-charcoal/15 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold text-redink">Live Notebook Camera</p>
+          <p class="text-sm font-bold text-charcoal">Hold your notebook steady inside the frame</p>
+        </div>
+        <button id="btn-close-camera" type="button" class="text-xs font-mono uppercase text-muted hover:text-charcoal px-2 py-1 border border-charcoal/20">
+          Close
+        </button>
+      </div>
+      <div class="p-4 bg-desk">
+        <video id="camera-video" autoplay playsinline class="w-full h-auto max-h-[360px] bg-charcoal border border-charcoal/20 object-cover"></video>
+      </div>
+      <div class="px-4 py-3 border-t border-charcoal/15 flex items-center justify-between gap-3">
+        <button id="btn-camera-fallback" type="button" class="text-xs font-medium text-muted hover:text-charcoal underline">
+          Use device camera app instead
+        </button>
+        <button id="btn-capture-photo" type="button" class="px-5 py-2.5 text-sm font-semibold bg-charcoal text-paper hover:bg-redink transition-colors">
+          Capture &amp; Check
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/visualizers.js?v=19"></script>
+  <script src="/static/app.js?v=19"></script>
 </body>
 </html>
